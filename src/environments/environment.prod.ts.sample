@@ -1,13 +1,18 @@
-export const environment = {
-    production: true,
-    api: undefined,  //Server URL: 'http://<direction>:<port>'
-    firebase: {
-        apiKey: undefined,
-        authDomain: undefined,
-        projectId: undefined,
-        storageBucket: undefined,
-        messagingSenderId: undefined,
-        appId: undefined,
-        measurementId: undefined
-    }
+import { Environment } from './environment.model';
+
+// Sample only: copy it without .sample and fill in real values. Never commit secrets here.
+export const environment: Environment = {
+  production: true,
+  api: undefined,  // Server URL: 'http://<direction>:<port>'
+  Server_Key: undefined,  // Value sent as x-api-key header
+  INSTRUMENTATION_KEY: undefined,  // Application Insights instrumentation key
+  firebase: {
+    apiKey: undefined,
+    authDomain: undefined,
+    projectId: undefined,
+    storageBucket: undefined,
+    messagingSenderId: undefined,
+    appId: undefined,
+    measurementId: undefined,
+  },
 };

@@ -44,13 +44,13 @@
     "zone.js": "~0.15.1"
   },
   "devDependencies": {
-    "@angular/build": "22.2.5",
-    "@angular/cli": "22.2.5",
-    "@angular/compiler-cli": "22.2.3",
-    "@angular/language-service": "22.2.3",
-    "@types/node": "^22.15.3",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@angular/language-service": "22.3.4",
+    "@types/node": "^26.6.12",
     "sass": "^1.89.0",
-    "typescript": "6.0.2"
+    "typescript": "7.0.2"
   },
   "volta": {
     "node": "24.19.0"

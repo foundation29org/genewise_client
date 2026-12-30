@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, OnDestroy, effect } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy, effect, ChangeDetectionStrategy } from '@angular/core';
 import { HROUTES } from './navigation-routes.config';
 import { ConfigService } from '../services/config.service';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { Subscription } from 'rxjs';
   selector: 'app-horizontal-menu',
   templateUrl: './horizontal-menu.component.html',
   styleUrls: ['./horizontal-menu.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class HorizontalMenuComponent implements OnInit, AfterViewInit, OnDestroy {

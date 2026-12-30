@@ -6,7 +6,8 @@ import {
   AfterViewInit,
   OnDestroy,
   HostListener,
-  effect
+  effect,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { ConfigService } from "app/shared/services/config.service";
 import { DOCUMENT } from "@angular/common";
@@ -23,6 +24,7 @@ import { filter } from 'rxjs/operators';
     selector: 'app-land-page-layout',
     templateUrl: './land-page-layout.component.html',
     styleUrls: ['./land-page-layout.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

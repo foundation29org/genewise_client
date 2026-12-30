@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, TemplateRef, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, TemplateRef, signal, ChangeDetectionStrategy } from '@angular/core';
 import { trigger, transition, animate } from '@angular/animations';
 import { style } from '@angular/animations';
 import { TranslateService } from '@ngx-translate/core';
@@ -27,6 +27,7 @@ declare let html2canvas: any;
   styleUrls: ['./land-page.component.scss'],
   providers: [ApiDx29ServerService, jsPDFService, LangService],
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('slideInOut', [
       transition(':enter', [

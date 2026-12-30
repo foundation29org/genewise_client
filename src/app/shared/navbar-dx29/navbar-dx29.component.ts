@@ -1,4 +1,4 @@
-import { Component, Output, EventEmitter, OnDestroy, OnInit, AfterViewInit } from '@angular/core';
+import { Component, Output, EventEmitter, OnDestroy, OnInit, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { LayoutService } from '../services/layout.service';
@@ -15,6 +15,7 @@ import { filter } from 'rxjs/operators';
   templateUrl: './navbar-dx29.component.html',
   styleUrls: ['./navbar-dx29.component.scss'],
   providers: [LangService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 

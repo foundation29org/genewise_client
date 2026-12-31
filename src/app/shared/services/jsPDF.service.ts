@@ -1,11 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, SecurityContext } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { TranslateService } from '@ngx-translate/core';
 declare let html2canvas: any;
 import { jsPDF } from "jspdf";
 
 @Injectable()
 export class jsPDFService {
-    constructor(public translate: TranslateService) {
+    constructor(public translate: TranslateService, private sanitizer: DomSanitizer) {
     }
     lang: string = '';
     meses: any = {
@@ -158,7 +159,7 @@ export class jsPDFService {
         this.newHeatherAndFooter(doc);
     
         const element = document.createElement('div');
-        element.innerHTML = summary;
+        element.innerHTML = this.sanitizer.sanitize(SecurityContext.HTML, summary) ?? '';
         const images = await this.generateImagesFromHTML(element, pageWidth, pageHeight - firstPageHeaderHeight - footerHeight);
         console.log(images);
         let pageNumber = 1;

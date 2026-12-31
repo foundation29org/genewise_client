@@ -514,3 +514,10 @@ mark{
    pointer-events: unset;
    cursor: auto !important;
 }
+
+.inheritance-pattern {
+  display: block;
+  max-height: 300px;
+  margin-left: auto;
+  margin-right: auto;
+}

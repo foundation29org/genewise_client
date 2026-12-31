@@ -1,8 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, TemplateRef, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, TemplateRef, signal, ChangeDetectionStrategy, SecurityContext } from '@angular/core';
 import { trigger, transition, animate } from '@angular/animations';
 import { style } from '@angular/animations';
 import { TranslateService } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
+import { DomSanitizer } from '@angular/platform-browser';
 import { ApiDx29ServerService } from 'app/shared/services/api-dx29-server.service';
 import { Subscription } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
@@ -237,7 +238,7 @@ export class LandPageComponent implements OnInit, OnDestroy  {
 };
 
 
-  constructor(private http: HttpClient, public translate: TranslateService, public toastr: ToastrService, private modalService: NgbModal, private apiDx29ServerService: ApiDx29ServerService, private eventsService: EventsService, public insightsService: InsightsService, private clipboard: Clipboard, public jsPDFService: jsPDFService, private langService: LangService) {
+  constructor(private http: HttpClient, private sanitizer: DomSanitizer, public translate: TranslateService, public toastr: ToastrService, private modalService: NgbModal, private apiDx29ServerService: ApiDx29ServerService, private eventsService: EventsService, public insightsService: InsightsService, private clipboard: Clipboard, public jsPDFService: jsPDFService, private langService: LangService) {
     this.screenWidth = window.innerWidth;
     if(sessionStorage.getItem('lang') == null){
       sessionStorage.setItem('lang', this.translate.getCurrentLang());
@@ -355,6 +356,16 @@ finishDisclaimer() {
   }
 
   backmode0(): void {
+    // Requests of the previous patient must not write their result over the new one
+    this.subscription.unsubscribe();
+    this.subscription = new Subscription();
+    this.submitted.set(false);
+    this.callingSummary.set(false);
+    this.tokensCalculated.set(true);
+    this.totalTokens.set(0);
+    this.initialized = false;
+    this.originalContent = '';
+    this.editedContent = '';
     this.mode = '1';
     this.submode = 'opt1';
     this.step = 1;
@@ -532,8 +543,8 @@ finishDisclaimer() {
         }
         filename = filename.split(extension)[0];
           filename = this.myuuid + '/' + filename + extension;
-          const index = this.addDoc({ dataFile: { event: file, name: file.name, url: filename, content: event2.target.result }, langToExtract: '', medicalText: '', state: 'false', tokens: 0 });
         if (file.type == 'application/pdf' || extension == '.docx' || file.type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || extension == '.jpg' || extension == '.png' || extension == '.jpeg' || extension == '.bmp' || extension == '.tiff' || extension == '.heif' || extension == '.pptx') {
+          const index = this.addDoc({ dataFile: { event: file, name: file.name, url: filename, content: event2.target.result }, langToExtract: '', medicalText: '', state: 'false', tokens: 0 });
           this.prepareFile(index);
         } else {
           Swal.fire(this.translate.instant("dashboardpatient.error extension"), '', "error");
@@ -559,8 +570,8 @@ finishDisclaimer() {
           }
           filename = filename.split(extension)[0];
           filename = this.myuuid + '/' + filename + extension;
-          const index = this.addDoc({ dataFile: { event: file, name: file.name, url: filename, content: event2.target.result }, langToExtract: '', medicalText: '', state: 'false', tokens: 0 });
           if (event.target.files[i].type == 'application/pdf' || extension == '.docx' || event.target.files[i].type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || extension == '.jpg' || extension == '.png' || extension == '.jpeg' || extension == '.bmp' || extension == '.tiff' || extension == '.heif' || extension == '.pptx') {
+            const index = this.addDoc({ dataFile: { event: file, name: file.name, url: filename, content: event2.target.result }, langToExtract: '', medicalText: '', state: 'false', tokens: 0 });
             this.prepareFile(index);
           } else {
             Swal.fire(this.translate.instant("dashboardpatient.error extension"), '', "error");
@@ -663,7 +674,6 @@ getBlobUrl(doc){
 }
 
 openResults(doc, contentSummaryDoc) {
-  console.log(doc)
   this.actualDoc=doc;
   let ngbModalOptions: NgbModalOptions = {
     keyboard: false,
@@ -895,8 +905,7 @@ async translateInverseSummary(msg): Promise<string> {
             const imageHtml = `<div class="text-center mb-3">
                                <img src="${this.inheritancePatternImage()}" 
                                     alt="Patrón de herencia genética" 
-                                    class="img-fluid" 
-                                    style="max-height: 300px; display: block; margin-left: auto; margin-right: auto;"/>
+                                    class="img-fluid inheritance-pattern"/>
                                </div>`;
             processedText = processedText.replace('[IMAGEN]', imageHtml);
           }
@@ -916,8 +925,7 @@ async translateInverseSummary(msg): Promise<string> {
             const imageHtml = `<div class="text-center mb-3">
                                <img src="${this.inheritancePatternImage()}" 
                                     alt="Patrón de herencia genética" 
-                                    class="img-fluid" 
-                                    style="max-height: 300px; display: block; margin-left: auto; margin-right: auto;"/>
+                                    class="img-fluid inheritance-pattern"/>
                                </div>`;
             processedText = processedText.replace('[IMAGEN]', imageHtml);
           }
@@ -935,8 +943,7 @@ async translateInverseSummary(msg): Promise<string> {
         const imageHtml = `<div class="text-center mb-3">
                           <img src="${this.inheritancePatternImage()}" 
                                 alt="Patrón de herencia genética" 
-                                class="img-fluid" 
-                                style="max-height: 300px; display: block; margin-left: auto; margin-right: auto;"/>
+                                class="img-fluid inheritance-pattern"/>
                           </div>`;
         processedText = processedText.replace('[IMAGEN]', imageHtml);
       }
@@ -948,7 +955,6 @@ async translateInverseSummary(msg): Promise<string> {
   });
 }
 
-          //this.summaryPatient= '<div><h3>ملخص المعلومات الجينية</h3><p>المعلومات الجينية التي قمت بتحميلها تشكل تقريراً جينياً وتساعد في شرح الأسباب الجينية المحتملة لحالتك الصحية.</p><p>المريض: خوان بيريز</p><p>يحدد هذا التقرير الطفرات الجينية الخاصة التي قد تكون مرتبطة بمرضك، وهو مرض عضلة القلب. إليك ملخص لأهم النتائج:</p><ul><li><strong>الجين TTN:</strong> طفرة حذف (c.80248_80251del) مصنفة كمرضية. تؤثر هذه الطفرة على وظيفة الجين، مما يؤدي إلى بروتين مقطوع. الطفرات في TTN مرتبطة بمرض عضلة القلب المتوسع السائد الوراثي.</li><li><strong>الجين MYH7:</strong> طفرة بلا معنى (c.742G&gt;A) مصنفة كمحتملة الضرر. تؤثر هذه الطفرة على جزء حيوي من الجين، وهو مهم لوظيفة عضلة القلب. الطفرات في MYH7 مرتبطة بأشكال مختلفة من أمراض عضلة القلب.</li><li><strong>الجين LMNA:</strong> طفرة بلا معنى (c.1588C&gt;T) ذات معنى غير مؤكد. تقع هذه الطفرة في منطقة حاسمة من الجين، والتي تلعب دوراً في الحفاظ على بنية نواة الخلية. قد تسبب الطفرات في LMNA أمراض عضلة القلب والضمور العضلي، لكن التأثير الدقيق لهذه الطفرة المحددة لا يزال غير واضح.</li></ul><p><strong>توصيات أخرى:</strong></p><ul><li>التقييم السريري: يُوصى بإجراء تقييم سريري مفصل لأفراد عائلتك لتحديد الحاملين المحتملين لهذه الطفرات الجينية.</li><li>الاستشارة الجينية: يُقترح أن تتلقى أنت وعائلتك استشارة جينية لمناقشة هذه النتائج وتداعياتها.</li><li>المتابعة الطبية: يُنصح بمتابعة منتظمة مع أخصائي أمراض القلب المتخصص في الأمراض الجينية.</li></ul><p>تهدف هذه المعلومات إلى مساعدتك على فهم حالتك الجينية بشكل أفضل وتسهيل المحادثات المستنيرة مع مقدمي الرعاية الصحية الخاصين بك.</p></div><output>{ "تقنية_جينية": "الإكسوم", "الطفرات_المرضية": true, "قائمة_الطفرات_المرضية": [ {"طفرة": "c.80248_80251del", "تاريخ": "2024-05-10"} ], "التراث_الجيني": "السائد الوراثي الجسمي", "تأكيد_الاختبارات_الأبوية": false}</output>'
           async download(){
             let questionnaire = 'ah7rg7N8';
             if(this.lang == 'es'){
@@ -956,12 +962,8 @@ async translateInverseSummary(msg): Promise<string> {
             }
             let url = 'https://davlv9v24on.typeform.com/to/'+questionnaire+'#uuid='+this.paramForm+'&role='+this.actualRole+'&mode='+this.submode
             const qrCodeDataURL = await QRCode.toDataURL(url);
-            console.log(this.summaryPatient())
             let tempSumary = this.summaryPatient().replace(/<br\s*\/?>/gi, '').replace(/\s{2,}/g, ' ');
             this.jsPDFService.generateResultsPDF2(tempSumary, this.translate.getCurrentLang(), qrCodeDataURL)
-            /* let htmldemo={"text":"<div><br>  <h3>Resumen médico</h3><br>  <p>Los documentos que acaba de cargar son historiales médicos y ayudan a explicar su historial de salud, su estado actual y los tratamientos en curso. Este resumen está diseñado para ofrecerle una comprensión clara de su situación médica.</p><br>  <h4>Presentación del paciente</h4><br>  <p>El paciente es Sergio Isla Miranda, un varón de 14 años con un historial de afecciones médicas complejas, principalmente de naturaleza neurológica.</p><br>  <h4>Diagnósticos</h4><br>  <ul><br>    <li><strong>Epilepsia:</strong> Sergio padece epilepsia refractaria, concretamente Síndrome de Dravet, que es una forma grave de epilepsia de difícil tratamiento.</li><br>    <li><strong>Trastornos del desarrollo:</strong> Tiene un trastorno generalizado del desarrollo y un trastorno grave del lenguaje expresivo y comprensivo.</li><br>    <li><strong>Condiciones físicas:</strong> Sergio también tiene los pies muy arqueados (pies cavos), anemia ferropénica y una curvatura de la columna vertebral (escoliosis dorsolumbar).</li><br>  </ul><br>  <h4>Tratamiento y medicación</h4><br>  <ul><br>    <li><strong>Medicación:</strong> Sergio toma varios medicamentos, entre ellos Diacomit, Depakine, Noiafren y Fenfluramina para controlar su epilepsia.</li><br>    <li><strong>Suplementos:</strong> También toma suplementos de hierro para tratar su anemia.</li><br>    <li><strong>Terapias:</strong> Participa en fisioterapia, logopedia y educación física adaptada para favorecer su desarrollo y su salud física.</li><br>  </ul><br>  <h4>Otros</h4><br>  <ul><br>    <li>Sergio ha sufrido estados epilépticos, que son ataques prolongados que requieren atención médica inmediata.</li><br>    <li>Tiene una mutación en el gen SCN1A, que está asociada a su epilepsia.</li><br>    <li>Su plan de tratamiento se sigue de cerca y se ajusta según sea necesario para controlar su enfermedad.</li><br>    <li>Sergio requiere atención y seguimiento continuos debido a la gravedad de su epilepsia, que puede incluir emergencias potencialmente mortales como una parada cardiaca.</li><br>  </ul><br>  <p>Es importante que Sergio y sus cuidadores mantengan una comunicación abierta con los profesionales sanitarios para garantizar el mejor tratamiento posible de su enfermedad.</p><br></div>"};
-            htmldemo.text = htmldemo.text.replace(/<br\s*\/?>/gi, '').replace(/\s{2,}/g, ' ');
-            this.jsPDFService.generateResultsPDF(htmldemo.text, this.translate.getCurrentLang(), qrCodeDataURL)*/
           }
 
           async download2(){
@@ -982,9 +984,6 @@ async translateInverseSummary(msg): Promise<string> {
           } else {
               await this.jsPDFService.generateResultsPDF2(this.translatedText(), this.translate.getCurrentLang(), qrCodeDataURL);
           }
-            /* let htmldemo={"text":"<div><br>  <h3>Resumen médico</h3><br>  <p>Los documentos que acaba de cargar son historiales médicos y ayudan a explicar su historial de salud, su estado actual y los tratamientos en curso. Este resumen está diseñado para ofrecerle una comprensión clara de su situación médica.</p><br>  <h4>Presentación del paciente</h4><br>  <p>El paciente es Sergio Isla Miranda, un varón de 14 años con un historial de afecciones médicas complejas, principalmente de naturaleza neurológica.</p><br>  <h4>Diagnósticos</h4><br>  <ul><br>    <li><strong>Epilepsia:</strong> Sergio padece epilepsia refractaria, concretamente Síndrome de Dravet, que es una forma grave de epilepsia de difícil tratamiento.</li><br>    <li><strong>Trastornos del desarrollo:</strong> Tiene un trastorno generalizado del desarrollo y un trastorno grave del lenguaje expresivo y comprensivo.</li><br>    <li><strong>Condiciones físicas:</strong> Sergio también tiene los pies muy arqueados (pies cavos), anemia ferropénica y una curvatura de la columna vertebral (escoliosis dorsolumbar).</li><br>  </ul><br>  <h4>Tratamiento y medicación</h4><br>  <ul><br>    <li><strong>Medicación:</strong> Sergio toma varios medicamentos, entre ellos Diacomit, Depakine, Noiafren y Fenfluramina para controlar su epilepsia.</li><br>    <li><strong>Suplementos:</strong> También toma suplementos de hierro para tratar su anemia.</li><br>    <li><strong>Terapias:</strong> Participa en fisioterapia, logopedia y educación física adaptada para favorecer su desarrollo y su salud física.</li><br>  </ul><br>  <h4>Otros</h4><br>  <ul><br>    <li>Sergio ha sufrido estados epilépticos, que son ataques prolongados que requieren atención médica inmediata.</li><br>    <li>Tiene una mutación en el gen SCN1A, que está asociada a su epilepsia.</li><br>    <li>Su plan de tratamiento se sigue de cerca y se ajusta según sea necesario para controlar su enfermedad.</li><br>    <li>Sergio requiere atención y seguimiento continuos debido a la gravedad de su epilepsia, que puede incluir emergencias potencialmente mortales como una parada cardiaca.</li><br>  </ul><br>  <p>Es importante que Sergio y sus cuidadores mantengan una comunicación abierta con los profesionales sanitarios para garantizar el mejor tratamiento posible de su enfermedad.</p><br></div>"};
-            htmldemo.text = htmldemo.text.replace(/<br\s*\/?>/gi, '').replace(/\s{2,}/g, ' ');
-            this.jsPDFService.generateResultsPDF(htmldemo.text, this.translate.getCurrentLang(), qrCodeDataURL)*/
           }
 
           openFeedback(){
@@ -1019,7 +1018,7 @@ async translateInverseSummary(msg): Promise<string> {
             // Crear un elemento div temporal
             var tempDivElement = document.createElement("div");
             // Asignar el HTML al div
-            tempDivElement.innerHTML = html;
+            tempDivElement.innerHTML = this.sanitizer.sanitize(SecurityContext.HTML, html) ?? '';
             // Usar textContent para obtener el texto plano
             return tempDivElement.textContent || tempDivElement.innerText || "";
         }
@@ -1030,7 +1029,7 @@ async translateInverseSummary(msg): Promise<string> {
       
           // Crear un elemento div temporal para manejar cualquier otra etiqueta HTML
           var tempDivElement = document.createElement("div");
-          tempDivElement.innerHTML = text;
+          tempDivElement.innerHTML = this.sanitizer.sanitize(SecurityContext.HTML, text) ?? '';
       
           // Obtener texto plano
           return tempDivElement.textContent || tempDivElement.innerText || "";
